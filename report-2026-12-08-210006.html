@@ -1,0 +1,834 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Claude Code Insights</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; background: #f8fafc; color: #334155; line-height: 1.65; padding: 48px 24px; }
+    .container { max-width: 800px; margin: 0 auto; }
+    h1 { font-size: 32px; font-weight: 700; color: #0f172a; margin-bottom: 8px; }
+    h2 { font-size: 20px; font-weight: 600; color: #0f172a; margin-top: 48px; margin-bottom: 16px; }
+    .subtitle { color: #64748b; font-size: 15px; margin-bottom: 32px; }
+    .nav-toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 32px 0; padding: 16px; background: white; border-radius: 8px; border: 1px solid #e2e8f0; }
+    .nav-toc a { font-size: 12px; color: #64748b; text-decoration: none; padding: 6px 12px; border-radius: 6px; background: #f1f5f9; transition: all 0.15s; }
+    .nav-toc a:hover { background: #e2e8f0; color: #334155; }
+    .stats-row { display: flex; gap: 24px; margin-bottom: 40px; padding: 20px 0; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; flex-wrap: wrap; }
+    .stat { text-align: center; }
+    .stat-value { font-size: 24px; font-weight: 700; color: #0f172a; }
+    .stat-label { font-size: 11px; color: #64748b; text-transform: uppercase; }
+    .at-a-glance { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #f59e0b; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+    .glance-title { font-size: 16px; font-weight: 700; color: #92400e; margin-bottom: 16px; }
+    .glance-sections { display: flex; flex-direction: column; gap: 12px; }
+    .glance-section { font-size: 14px; color: #78350f; line-height: 1.6; }
+    .glance-section strong { color: #92400e; }
+    .see-more { color: #b45309; text-decoration: none; font-size: 13px; white-space: nowrap; }
+    .see-more:hover { text-decoration: underline; }
+    .auto-mode-card { background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%); border: 1px solid #60a5fa; border-radius: 12px; padding: 20px 24px; margin-bottom: 32px; }
+    .auto-mode-title { font-size: 16px; font-weight: 700; color: #1e40af; margin-bottom: 10px; }
+    .auto-mode-desc { font-size: 14px; color: #1e3a8a; line-height: 1.6; }
+    .auto-mode-desc code { background: rgba(255,255,255,0.7); padding: 1px 6px; border-radius: 4px; font-size: 13px; }
+    .auto-mode-note { font-size: 13px; color: #1e3a8a; background: rgba(255,255,255,0.6); padding: 8px 12px; border-radius: 6px; margin-top: 10px; }
+    .auto-mode-fineprint { font-size: 11px; color: #3b82f6; margin-top: 10px; }
+    .project-areas { display: flex; flex-direction: column; gap: 12px; margin-bottom: 32px; }
+    .project-area { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .area-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .area-name { font-weight: 600; font-size: 15px; color: #0f172a; }
+    .area-count { font-size: 12px; color: #64748b; background: #f1f5f9; padding: 2px 8px; border-radius: 4px; }
+    .area-desc { font-size: 14px; color: #475569; line-height: 1.5; }
+    .narrative { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin-bottom: 24px; }
+    .narrative p { margin-bottom: 12px; font-size: 14px; color: #475569; line-height: 1.7; }
+    .key-insight { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 12px 16px; margin-top: 12px; font-size: 14px; color: #166534; }
+    .section-intro { font-size: 14px; color: #64748b; margin-bottom: 16px; }
+    .big-wins { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .big-win { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 16px; }
+    .big-win-title { font-weight: 600; font-size: 15px; color: #166534; margin-bottom: 8px; }
+    .big-win-desc { font-size: 14px; color: #15803d; line-height: 1.5; }
+    .friction-categories { display: flex; flex-direction: column; gap: 16px; margin-bottom: 24px; }
+    .friction-category { background: #fef2f2; border: 1px solid #fca5a5; border-radius: 8px; padding: 16px; }
+    .friction-title { font-weight: 600; font-size: 15px; color: #991b1b; margin-bottom: 6px; }
+    .friction-desc { font-size: 13px; color: #7f1d1d; margin-bottom: 10px; }
+    .friction-examples { margin: 0 0 0 20px; font-size: 13px; color: #334155; }
+    .friction-examples li { margin-bottom: 4px; }
+    .claude-md-section { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+    .claude-md-section h3 { font-size: 14px; font-weight: 600; color: #1e40af; margin: 0 0 12px 0; }
+    .claude-md-actions { margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #dbeafe; }
+    .copy-all-btn { background: #2563eb; color: white; border: none; border-radius: 4px; padding: 6px 12px; font-size: 12px; cursor: pointer; font-weight: 500; transition: all 0.2s; }
+    .copy-all-btn:hover { background: #1d4ed8; }
+    .copy-all-btn.copied { background: #16a34a; }
+    .claude-md-item { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; padding: 10px 0; border-bottom: 1px solid #dbeafe; }
+    .claude-md-item:last-child { border-bottom: none; }
+    .cmd-checkbox { margin-top: 2px; }
+    .cmd-code { background: white; padding: 8px 12px; border-radius: 4px; font-size: 12px; color: #1e40af; border: 1px solid #bfdbfe; font-family: monospace; display: block; white-space: pre-wrap; word-break: break-word; flex: 1; }
+    .cmd-why { font-size: 12px; color: #64748b; width: 100%; padding-left: 24px; margin-top: 4px; }
+    .features-section, .patterns-section { display: flex; flex-direction: column; gap: 12px; margin: 16px 0; }
+    .feature-card { background: #f0fdf4; border: 1px solid #86efac; border-radius: 8px; padding: 16px; }
+    .pattern-card { background: #f0f9ff; border: 1px solid #7dd3fc; border-radius: 8px; padding: 16px; }
+    .feature-title, .pattern-title { font-weight: 600; font-size: 15px; color: #0f172a; margin-bottom: 6px; }
+    .feature-oneliner { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .pattern-summary { font-size: 14px; color: #475569; margin-bottom: 8px; }
+    .feature-why, .pattern-detail { font-size: 13px; color: #334155; line-height: 1.5; }
+    .feature-examples { margin-top: 12px; }
+    .feature-example { padding: 8px 0; border-top: 1px solid #d1fae5; }
+    .feature-example:first-child { border-top: none; }
+    .example-desc { font-size: 13px; color: #334155; margin-bottom: 6px; }
+    .example-code-row { display: flex; align-items: flex-start; gap: 8px; }
+    .example-code { flex: 1; background: #f1f5f9; padding: 8px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; overflow-x: auto; white-space: pre-wrap; }
+    .copyable-prompt-section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+    .copyable-prompt-row { display: flex; align-items: flex-start; gap: 8px; }
+    .copyable-prompt { flex: 1; background: #f8fafc; padding: 10px 12px; border-radius: 4px; font-family: monospace; font-size: 12px; color: #334155; border: 1px solid #e2e8f0; white-space: pre-wrap; line-height: 1.5; }
+    .feature-code { background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; border: 1px solid #e2e8f0; display: flex; align-items: flex-start; gap: 8px; }
+    .feature-code code { flex: 1; font-family: monospace; font-size: 12px; color: #334155; white-space: pre-wrap; }
+    .pattern-prompt { background: #f8fafc; padding: 12px; border-radius: 6px; margin-top: 12px; border: 1px solid #e2e8f0; }
+    .pattern-prompt code { font-family: monospace; font-size: 12px; color: #334155; display: block; white-space: pre-wrap; margin-bottom: 8px; }
+    .prompt-label { font-size: 11px; font-weight: 600; text-transform: uppercase; color: #64748b; margin-bottom: 6px; }
+    .copy-btn { background: #e2e8f0; border: none; border-radius: 4px; padding: 4px 8px; font-size: 11px; cursor: pointer; color: #475569; flex-shrink: 0; }
+    .copy-btn:hover { background: #cbd5e1; }
+    .charts-row { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin: 24px 0; }
+    .chart-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; }
+    .chart-title { font-size: 12px; font-weight: 600; color: #64748b; text-transform: uppercase; margin-bottom: 12px; }
+    .bar-row { display: flex; align-items: center; margin-bottom: 6px; }
+    .bar-label { width: 100px; font-size: 11px; color: #475569; flex-shrink: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bar-track { flex: 1; height: 6px; background: #f1f5f9; border-radius: 3px; margin: 0 8px; }
+    .bar-fill { height: 100%; border-radius: 3px; }
+    .bar-value { width: 28px; font-size: 11px; font-weight: 500; color: #64748b; text-align: right; }
+    .empty { color: #94a3b8; font-size: 13px; }
+    .horizon-section { display: flex; flex-direction: column; gap: 16px; }
+    .horizon-card { background: linear-gradient(135deg, #faf5ff 0%, #f5f3ff 100%); border: 1px solid #c4b5fd; border-radius: 8px; padding: 16px; }
+    .horizon-title { font-weight: 600; font-size: 15px; color: #5b21b6; margin-bottom: 8px; }
+    .horizon-possible { font-size: 14px; color: #334155; margin-bottom: 10px; line-height: 1.5; }
+    .horizon-tip { font-size: 13px; color: #6b21a8; background: rgba(255,255,255,0.6); padding: 8px 12px; border-radius: 4px; }
+    .feedback-header { margin-top: 48px; color: #64748b; font-size: 16px; }
+    .feedback-intro { font-size: 13px; color: #94a3b8; margin-bottom: 16px; }
+    .feedback-section { margin-top: 16px; }
+    .feedback-section h3 { font-size: 14px; font-weight: 600; color: #475569; margin-bottom: 12px; }
+    .feedback-card { background: white; border: 1px solid #e2e8f0; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .feedback-card.team-card { background: #eff6ff; border-color: #bfdbfe; }
+    .feedback-card.model-card { background: #faf5ff; border-color: #e9d5ff; }
+    .feedback-title { font-weight: 600; font-size: 14px; color: #0f172a; margin-bottom: 6px; }
+    .feedback-detail { font-size: 13px; color: #475569; line-height: 1.5; }
+    .feedback-evidence { font-size: 12px; color: #64748b; margin-top: 8px; }
+    .fun-ending { background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border: 1px solid #fbbf24; border-radius: 12px; padding: 24px; margin-top: 40px; text-align: center; }
+    .fun-headline { font-size: 18px; font-weight: 600; color: #78350f; margin-bottom: 8px; }
+    .fun-detail { font-size: 14px; color: #92400e; }
+    .collapsible-section { margin-top: 16px; }
+    .collapsible-header { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 12px 0; border-bottom: 1px solid #e2e8f0; }
+    .collapsible-header h3 { margin: 0; font-size: 14px; font-weight: 600; color: #475569; }
+    .collapsible-arrow { font-size: 12px; color: #94a3b8; transition: transform 0.2s; }
+    .collapsible-content { display: none; padding-top: 16px; }
+    .collapsible-content.open { display: block; }
+    .collapsible-header.open .collapsible-arrow { transform: rotate(90deg); }
+    @media (max-width: 640px) { .charts-row { grid-template-columns: 1fr; } .stats-row { justify-content: center; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Claude Code Insights</h1>
+    <p class="subtitle">31 messages across 3 sessions | 2026-10-11 to 2026-12-08</p>
+
+    
+    <div class="at-a-glance">
+      <div class="glance-title">At a Glance</div>
+      <div class="glance-sections">
+        <div class="glance-section"><strong>What's working:</strong> You treat Claude as a hands-on execution partner and let it work directly in your terminal. That paid off in one long push that took a broken Docker image to a slimmed-down EC2 deployment with tunneled LLM access, then went on to docs, an evaluation write-up, a resume blurb, and RAG improvements. You also hold your ground when a plan doesn&apos;t fit: on the sari try-on prototype you kept pushing back until you got a free, open-source blueprint you can actually build. <a href="#section-wins" class="see-more">Impressive Things You Did →</a></div>
+        <div class="glance-section"><strong>What's hindering you:</strong> On Claude&apos;s side, it sometimes gave you incomplete commands, like a curl test with no API key. Its first fix for the missing-document bug also treated a symptom instead of the real cause, and its explanation didn&apos;t land. On your side, important constraints often surfaced only after Claude had gone the wrong way: budget, open-source only, simplicity, even which branch you were on. Very long sessions that mix many goals also make it harder to keep each thread clean. <a href="#section-friction" class="see-more">Where Things Go Wrong →</a></div>
+        <div class="glance-section"><strong>Quick wins to try:</strong> Try a Custom Skill for your build, run, and smoke-test routine. One /command could rebuild the image, start the container, and curl each endpoint with the right auth headers, so missing pieces show up right away. Hooks can run those checks automatically after edits. For planning work, keep a short constraints note (free, open-source, beginner-friendly) that Claude reads first, so the first draft already fits. <a href="#section-features" class="see-more">Features to Try →</a></div>
+        <div class="glance-section"><strong>Ambitious workflows:</strong> As models improve, Claude should be able to run your whole Docker loop by itself: build, slim, deploy, and verify, tracking image size and endpoint health until every check passes, then hand you a finished diff and report. For your RAG app, parallel agents could each try one change, such as chunking, reranking, or hybrid retrieval, and score it against your evaluation suite. Only the winners would get merged, and the evaluation report would come from real experiment data. A plan like the sari try-on blueprint could also become a tested, running prototype, built and checked one pipeline stage at a time. <a href="#section-horizon" class="see-more">On the Horizon →</a></div>
+      </div>
+    </div>
+    
+
+    
+
+    <nav class="nav-toc">
+      <a href="#section-work">What You Work On</a>
+      <a href="#section-usage">How You Use CC</a>
+      <a href="#section-wins">Impressive Things</a>
+      <a href="#section-friction">Where Things Go Wrong</a>
+      <a href="#section-features">Features to Try</a>
+      <a href="#section-patterns">New Usage Patterns</a>
+      <a href="#section-horizon">On the Horizon</a>
+      <a href="#section-feedback">Team Feedback</a>
+    </nav>
+
+    <div class="stats-row">
+      <div class="stat"><div class="stat-value">31</div><div class="stat-label">Messages</div></div>
+      <div class="stat"><div class="stat-value">+1,348/-3</div><div class="stat-label">Lines</div></div>
+      <div class="stat"><div class="stat-value">5</div><div class="stat-label">Files</div></div>
+      <div class="stat"><div class="stat-value">3</div><div class="stat-label">Days</div></div>
+      <div class="stat"><div class="stat-value">10.3</div><div class="stat-label">Msgs/Day</div></div>
+    </div>
+
+    
+    <h2 id="section-work">What You Work On</h2>
+    <div class="project-areas">
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Docker Image Optimization &amp; Debugging</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">The user fixed a failing Docker build and reduced the image&apos;s dependencies to make it smaller. Claude Code worked mainly through Bash, running Docker build commands, inspecting failures, and answering quick questions about Docker commands as they came up.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">EC2 Deployment &amp; LLM Connectivity</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">The user deployed the containerized app to EC2 and set up tunneled access to FreeLLM and Ollama backends. Claude helped debug the connectivity problems with Bash and curl tests. Its first curl test left out the API key, which caused some confusion along the way.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">RAG Application Improvements &amp; UI Bug Fixes</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">Claude made the prioritized RAG improvements and fixed an HTML/UI bug where uploaded documents didn&apos;t appear under Loaded Documents. Its first fix missed the root cause, and the user found the explanation hard to follow, so more debugging was needed before the changes were ready for an evaluation run.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Documentation, Evaluation Reports &amp; Resume Writing</span>
+            <span class="area-count">~1 sessions</span>
+          </div>
+          <div class="area-desc">The user had Claude write Markdown documentation of the deployment setup, an evaluation report, and a resume description of the project. Claude used Write and Edit to produce these documents alongside the engineering work.</div>
+        </div>
+      
+        <div class="project-area">
+          <div class="area-header">
+            <span class="area-name">Project Setup &amp; Planning (Git, Conda, Sari Try-On Prototype)</span>
+            <span class="area-count">~2 sessions</span>
+          </div>
+          <div class="area-desc">In one session Claude pushed the initial commit to origin/main after spotting a mismatch between &apos;master&apos; and &apos;main&apos;, and explained why conda activation can&apos;t persist across shell sessions. In another, Claude drafted a plan for a free, open-source sari virtual try-on prototype. The user had to redirect it twice, first because the plan was too complex and then because it relied on paid AI services, before Claude delivered a v2.1 blueprint built on self-built open-source AI.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What You Wanted</div>
+        <div class="bar-row">
+        <div class="bar-label">Quick Question Docker Commands</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#2563eb"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Debug Deployment Connectivity</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#2563eb"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Fix Ui Bug</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#2563eb"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Environment Setup</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Git Operations</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Debug Docker Build</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#2563eb"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Top Tools Used</div>
+        <div class="bar-row">
+        <div class="bar-label">Bash</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#0891b2"></div></div>
+        <div class="bar-value">79</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Write</div>
+        <div class="bar-track"><div class="bar-fill" style="width:6.329113924050633%;background:#0891b2"></div></div>
+        <div class="bar-value">5</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Edit</div>
+        <div class="bar-track"><div class="bar-fill" style="width:3.79746835443038%;background:#0891b2"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Read</div>
+        <div class="bar-track"><div class="bar-fill" style="width:1.2658227848101267%;background:#0891b2"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+    </div>
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Languages</div>
+        <div class="bar-row">
+        <div class="bar-label">Markdown</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#10b981"></div></div>
+        <div class="bar-value">4</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">HTML</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#10b981"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Session Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Multi Task</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Iterative Refinement</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#8b5cf6"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-usage">How You Use Claude Code</h2>
+    <div class="narrative">
+      <p>You work in <strong>long, sprawling sessions with few messages</strong>. You sent only 31 messages across 75 hours and 3 sessions, so each message tends to carry a lot of intent and Claude does most of the work. Your Docker/EC2 session shows this clearly. In one continuous thread you asked Claude to fix and slim the Docker image, deploy it to EC2 with tunneled FreeLLM/Ollama access, document the setup and evaluation, write a resume description, and implement the prioritized RAG improvements. That is a whole project arc, not a single task. The tool profile matches this hands-off style: <strong>79 Bash calls against only 5 Writes and 3 Edits</strong>. You mostly let Claude run commands, inspect containers, and debug infrastructure while you wait, rather than reviewing code line by line.</p>
+<p>You don&apos;t write detailed specs upfront. Instead, <strong>you steer by correcting course when the output doesn&apos;t fit your real constraints</strong>. In the sari try-on prototype session, you asked for something &quot;simple, free, open-source.&quot; Claude first gave you a review that was too complex. Its simplified v2 then relied on paid AI services you couldn&apos;t afford. It took two redirects to reach the v2.1 blueprint built on self-hosted open-source models. Constraints like budget and how much complexity you want often stay unstated until Claude gets them wrong. Stating them early would save you rounds.</p>
+<p>You&apos;re also <strong>candid when an explanation doesn&apos;t land</strong>. During the upload-bug debugging, your document never appeared under Loaded Documents, and you told Claude plainly that you didn&apos;t understand its explanation. You were also tripped up when a suggested curl test left out the API key. Your dissatisfaction tends to come from explanations that skip steps or assume context, not from Claude failing at the task itself. You respond best to <strong>concrete, complete, plain-language guidance</strong>. Even so, most interactions ended with you likely satisfied, and all three sessions were mostly achieved.</p>
+      <div class="key-insight"><strong>Key pattern:</strong> You hand Claude large, multi-stage infrastructure and planning goals in very few messages, let it run Bash-heavy work on its own, and step in mainly to restate unspoken constraints like cost, simplicity, or clarity when its output misses them.</div>
+    </div>
+    
+
+    <!-- Response Time Distribution -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">User Response Time Distribution</div>
+      <div class="bar-row">
+        <div class="bar-label">2-10s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#6366f1"></div></div>
+        <div class="bar-value">0</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">10-30s</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#6366f1"></div></div>
+        <div class="bar-value">0</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">30s-1m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#6366f1"></div></div>
+        <div class="bar-value">0</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">1-2m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:9.090909090909092%;background:#6366f1"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">2-5m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:27.27272727272727%;background:#6366f1"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">5-15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:72.72727272727273%;background:#6366f1"></div></div>
+        <div class="bar-value">8</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">>15m</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#6366f1"></div></div>
+        <div class="bar-value">11</div>
+      </div>
+      <div style="font-size: 12px; color: #64748b; margin-top: 8px;">
+        Median: 664.9s &bull; Average: 1091.5s
+      </div>
+    </div>
+
+    <!-- Multi-clauding Section (matching Python reference) -->
+    <div class="chart-card" style="margin: 24px 0;">
+      <div class="chart-title">Multi-Clauding (Parallel Sessions)</div>
+      
+        <p style="font-size: 14px; color: #64748b; padding: 8px 0;">
+          No parallel session usage detected. You typically work with one Claude Code session at a time.
+        </p>
+      
+    </div>
+
+    <!-- Time of Day & Tool Errors -->
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title" style="display: flex; align-items: center; gap: 12px;">
+          User Messages by Time of Day
+          <select id="timezone-select" style="font-size: 12px; padding: 4px 8px; border-radius: 4px; border: 1px solid #e2e8f0;">
+            <option value="0">PT (UTC-8)</option>
+            <option value="3">ET (UTC-5)</option>
+            <option value="8">London (UTC)</option>
+            <option value="9">CET (UTC+1)</option>
+            <option value="17">Tokyo (UTC+9)</option>
+            <option value="custom">Custom offset...</option>
+          </select>
+          <input type="number" id="custom-offset" placeholder="UTC offset" style="display: none; width: 80px; font-size: 12px; padding: 4px; border-radius: 4px; border: 1px solid #e2e8f0;">
+        </div>
+        <div id="hour-histogram">
+      <div class="bar-row">
+        <div class="bar-label">Morning (6-12)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#8b5cf6"></div></div>
+        <div class="bar-value">0</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Afternoon (12-18)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#8b5cf6"></div></div>
+        <div class="bar-value">0</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Evening (18-24)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">31</div>
+      </div>
+
+      <div class="bar-row">
+        <div class="bar-label">Night (0-6)</div>
+        <div class="bar-track"><div class="bar-fill" style="width:0%;background:#8b5cf6"></div></div>
+        <div class="bar-value">0</div>
+      </div></div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Tool Errors Encountered</div>
+        <div class="bar-row">
+        <div class="bar-label">Command Failed</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">4</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-wins">Impressive Things You Did</h2>
+    <p class="section-intro">Across 3 sessions over two months, you mostly used Claude Code as a hands-on operator for shell work, with heavy Bash use (79 calls) for deployment, Docker, and infrastructure tasks that nearly always reached your goals.</p>
+    <div class="big-wins">
+      
+        <div class="big-win">
+          <div class="big-win-title">End-to-End Deployment Marathon</div>
+          <div class="big-win-desc">In one long session you took a project all the way from a broken Docker image to a working EC2 deployment. You slimmed the image&apos;s dependencies, tunneled FreeLLM/Ollama access, wrote setup and evaluation docs, drafted a resume description, and implemented prioritized RAG improvements. Chaining all of that into one continuous push, with the changes left ready for your evaluation run, made Claude a real execution partner instead of a one-off question answerer.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Redirecting Until It Fits</div>
+          <div class="big-win-desc">On the sari try-on prototype you didn&apos;t settle for plans that didn&apos;t match your situation. When the first review was too complex, you asked for something simpler. When v2 depended on paid AI services, you said plainly that it had to be free and open-source. Those two clear corrections produced a v2.1 blueprint built on self-built open-source AI that you can actually afford to build.</div>
+        </div>
+      
+        <div class="big-win">
+          <div class="big-win-title">Shell-First Hands-On Debugging</div>
+          <div class="big-win-desc">You let Claude work directly in the terminal on Docker builds, connectivity problems, and git operations, rather than copying commands back and forth yourself. This paid off when the push to &apos;master&apos; failed: Claude checked, saw your local branch was &apos;main&apos;, and pushed to origin/main. Letting Claude run Bash freely lets it diagnose environment issues from real output instead of guessing.</div>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">What Helped Most (Claude's Capabilities)</div>
+        <div class="bar-row">
+        <div class="bar-label">Good Explanations</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#16a34a"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Good Debugging</div>
+        <div class="bar-track"><div class="bar-fill" style="width:50%;background:#16a34a"></div></div>
+        <div class="bar-value">1</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Outcomes</div>
+        <div class="bar-row">
+        <div class="bar-label">Mostly Achieved</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#8b5cf6"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+      </div>
+    </div>
+
+    
+    <h2 id="section-friction">Where Things Go Wrong</h2>
+    <p class="section-intro">Most of your friction came from Claude&apos;s first answers missing your real constraints: incomplete commands, fixes that missed the root cause, and plans that ignored your budget or preferred level of complexity.</p>
+    <div class="friction-categories">
+      
+        <div class="friction-category">
+          <div class="friction-title">Incomplete or untested setup instructions</div>
+          <div class="friction-desc">Claude sometimes handed you commands with missing pieces, and you only found out when they failed during deployment. When you ask for test commands, ask Claude to include every required header and credential placeholder and to say what output you should expect.</div>
+          <ul class="friction-examples"><li>The curl test Claude suggested for your EC2/FreeLLM setup left out the API key, which caused confusion and an extra round of debugging.</li><li>Your push to &apos;master&apos; failed because the local branch was &apos;main&apos;, which cost you a retry before Claude spotted the mismatch.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Fixes that miss the root cause</div>
+          <div class="friction-desc">On bugs, Claude&apos;s first fix sometimes treated a symptom instead of the behavior you actually saw, and its explanations didn&apos;t land with you. Next time, describe the exact observed behavior and ask Claude to state its root-cause theory in plain terms before it edits code.</div>
+          <ul class="friction-examples"><li>Claude&apos;s first fix for the upload bug didn&apos;t explain why your document never appeared under Loaded Documents, so the problem persisted.</li><li>You said you didn&apos;t understand Claude&apos;s explanation of the upload fix, which meant more back-and-forth before the bug was resolved.</li></ul>
+        </div>
+      
+        <div class="friction-category">
+          <div class="friction-title">Plans that ignore your constraints</div>
+          <div class="friction-desc">For planning work, Claude&apos;s first drafts were too complex or relied on resources you didn&apos;t have. State your hard constraints up front, such as budget, skill level and open-source only, so the first draft fits them.</div>
+          <ul class="friction-examples"><li>Claude&apos;s first review of your sari try-on prototype was too complex, and you had to ask for a simpler version.</li><li>The simplified v2 plan relied on paid AI services you couldn&apos;t afford, so you had to redirect Claude a second time to get the v2.1 open-source blueprint.</li></ul>
+        </div>
+      
+    </div>
+    
+
+    <div class="charts-row">
+      <div class="chart-card">
+        <div class="chart-title">Primary Friction Types</div>
+        <div class="bar-row">
+        <div class="bar-label">Wrong Approach</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Misunderstood Request</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#dc2626"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">Inferred Satisfaction (model-estimated)</div>
+        <div class="bar-row">
+        <div class="bar-label">Dissatisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:33.33333333333333%;background:#eab308"></div></div>
+        <div class="bar-value">3</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Likely Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:100%;background:#eab308"></div></div>
+        <div class="bar-value">9</div>
+      </div>
+<div class="bar-row">
+        <div class="bar-label">Satisfied</div>
+        <div class="bar-track"><div class="bar-fill" style="width:22.22222222222222%;background:#eab308"></div></div>
+        <div class="bar-value">2</div>
+      </div>
+      </div>
+    </div>
+
+    
+    
+    <h2 id="section-features">Existing CC Features to Try</h2>
+    <div class="claude-md-section">
+      <h3>Suggested CLAUDE.md Additions</h3>
+      <p style="font-size: 12px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code to add it to your CLAUDE.md.</p>
+      <div class="claude-md-actions">
+        <button class="copy-all-btn" onclick="copyAllCheckedClaudeMd()">Copy All Checked</button>
+      </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-0" class="cmd-checkbox" checked data-text="Add a ## Constraints section near the top of CLAUDE.md so it applies to every planning and design request.\n\n## Constraints
+- Budget is $0. Only recommend free, open-source, self-hostable tools (e.g., Ollama, local models). Never suggest paid APIs or SaaS unless I ask for them.
+- Keep plans and explanations simple. Start with the shortest working version, then offer more detail only if I ask.">
+          <label for="cmd-0">
+            <code class="cmd-code">## Constraints
+- Budget is $0. Only recommend free, open-source, self-hostable tools (e.g., Ollama, local models). Never suggest paid APIs or SaaS unless I ask for them.
+- Keep plans and explanations simple. Start with the shortest working version, then offer more detail only if I ask.</code>
+            <button class="copy-btn" onclick="copyCmdItem(0)">Copy</button>
+          </label>
+          <div class="cmd-why">In the sari try-on session you had to redirect Claude twice, once because the review was too complex and once because the plan relied on paid AI services you couldn&apos;t afford.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-1" class="cmd-checkbox" checked data-text="Add under a ## Debugging section.\n\n## Debugging &amp; Explanations
+- When giving test commands (curl, etc.), include every required header and auth, such as the API key placeholder `-H &quot;Authorization: Bearer $API_KEY&quot;`.
+- Before proposing a fix, state the root cause in 1-2 plain-language sentences and confirm it explains the exact symptom I reported (e.g., the doc not appearing under &apos;Loaded Documents&apos;).
+- After a fix, tell me exactly how to verify it.">
+          <label for="cmd-1">
+            <code class="cmd-code">## Debugging &amp; Explanations
+- When giving test commands (curl, etc.), include every required header and auth, such as the API key placeholder `-H &quot;Authorization: Bearer $API_KEY&quot;`.
+- Before proposing a fix, state the root cause in 1-2 plain-language sentences and confirm it explains the exact symptom I reported (e.g., the doc not appearing under &apos;Loaded Documents&apos;).
+- After a fix, tell me exactly how to verify it.</code>
+            <button class="copy-btn" onclick="copyCmdItem(1)">Copy</button>
+          </label>
+          <div class="cmd-why">In the deployment session, Claude&apos;s curl test left out the API key and its first upload-bug fix missed why your document never appeared, which left you confused by the explanation.</div>
+        </div>
+      
+        <div class="claude-md-item">
+          <input type="checkbox" id="cmd-2" class="cmd-checkbox" checked data-text="Add under a ## Environment or ## Project Setup section.\n\n## Environment
+- Git default branch is `main`, not `master`.
+- Conda env activation doesn&apos;t persist across Claude&apos;s Bash calls. Prefix commands with `conda run -n &lt;env&gt;` instead of `conda activate`.
+- Docker images deploy to EC2. LLM access (FreeLLM/Ollama) goes through an SSH tunnel. Keep images slim and avoid unnecessary dependencies.">
+          <label for="cmd-2">
+            <code class="cmd-code">## Environment
+- Git default branch is `main`, not `master`.
+- Conda env activation doesn&apos;t persist across Claude&apos;s Bash calls. Prefix commands with `conda run -n &lt;env&gt;` instead of `conda activate`.
+- Docker images deploy to EC2. LLM access (FreeLLM/Ollama) goes through an SSH tunnel. Keep images slim and avoid unnecessary dependencies.</code>
+            <button class="copy-btn" onclick="copyCmdItem(2)">Copy</button>
+          </label>
+          <div class="cmd-why">Branch-name confusion and conda persistence came up in the setup session, and the Docker/EC2/tunnel setup is your main deployment workflow.</div>
+        </div>
+      
+    </div>
+    
+    
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll set it up for you.</p>
+    <div class="features-section">
+      
+        <div class="feature-card">
+          <div class="feature-title">Custom Skills</div>
+          <div class="feature-oneliner">Turn a repeated multi-step workflow into a single /command.</div>
+          <div class="feature-why"><strong>Why for you:</strong> Your Docker build → slim → push → deploy-to-EC2 → verify-tunnel flow involved a lot of Bash calls (79 total). A /deploy skill would make it repeatable and consistent.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">mkdir -p .claude/skills/deploy &amp;&amp; cat &gt; .claude/skills/deploy/SKILL.md &lt;&lt;&apos;EOF&apos;
+# Deploy to EC2
+1. Build the Docker image and report its size; flag any heavy dependencies.
+2. Push the image to the registry.
+3. SSH to EC2, pull, and restart the container.
+4. Verify the Ollama/FreeLLM tunnel with a curl test that includes the API key header.
+5. Summarize results in plain language.
+EOF</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">Hooks</div>
+          <div class="feature-oneliner">Run shell commands automatically at lifecycle events.</div>
+          <div class="feature-why"><strong>Why for you:</strong> You edit Dockerfiles and deployment configs. A hook can run a hadolint/lint check right after each edit, so you catch build problems before the next slow docker build.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">{
+  &quot;hooks&quot;: {
+    &quot;PostToolUse&quot;: [
+      {
+        &quot;matcher&quot;: &quot;Edit|Write&quot;,
+        &quot;hooks&quot;: [{&quot;type&quot;: &quot;command&quot;, &quot;command&quot;: &quot;[ -f Dockerfile ] &amp;&amp; hadolint Dockerfile || true&quot;}]
+      }
+    ]
+  }
+}</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="feature-card">
+          <div class="feature-title">Task Agents</div>
+          <div class="feature-oneliner">Claude spawns focused subagents to explore or research in parallel.</div>
+          <div class="feature-why"><strong>Why for you:</strong> For the RAG improvements and the upload/&apos;Loaded Documents&apos; bug, an agent could trace the full ingestion path first, so the first fix targets the real root cause.</div>
+          
+          <div class="feature-examples">
+            <div class="feature-example">
+              <div class="example-code-row">
+                <code class="example-code">Use an agent to trace the full document upload path from the UI upload button to where &apos;Loaded Documents&apos; is populated, and report every place a document could be dropped before proposing a fix.</code>
+                <button class="copy-btn" onclick="copyText(this)">Copy</button>
+              </div>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+    <h2 id="section-patterns">New Ways to Use Claude Code</h2>
+    <p style="font-size: 13px; color: #64748b; margin-bottom: 12px;">Just copy this into Claude Code and it'll walk you through it.</p>
+    <div class="patterns-section">
+      
+        <div class="pattern-card">
+          <div class="pattern-title">State constraints up front</div>
+          <div class="pattern-summary">Open planning requests with your budget, skill level, and the output format you want.</div>
+          <div class="pattern-detail">The sari try-on plan took three iterations because the first version was too complex and the second used paid services. If you name &apos;free, open-source, beginner-friendly, one page&apos; in your first message, you&apos;ll likely get a usable plan on the first try. This matters most for prototypes and architecture plans.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">I need a plan for [project]. Constraints: $0 budget, open-source/self-hosted only, I&apos;m a beginner, max 1 page. Give the simplest working approach first, then list optional upgrades.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Ask for root cause before the fix</div>
+          <div class="pattern-summary">Have Claude explain what&apos;s wrong and confirm it with evidence before it changes code.</div>
+          <div class="pattern-detail">The first fix for the upload bug didn&apos;t address your actual symptom, and the explanation was hard to follow. Asking for a plain-English diagnosis, backed by logs or commands, prevents wasted fix attempts. It also helps you understand your own RAG system.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">Don&apos;t fix anything yet. Explain in plain language why [symptom] happens, show me the evidence (logs/commands), and tell me how we&apos;ll verify the fix works.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+        <div class="pattern-card">
+          <div class="pattern-title">Split long marathon sessions</div>
+          <div class="pattern-summary">Break multi-goal sessions into focused ones and keep a running notes file.</div>
+          <div class="pattern-detail">One session covered Docker fixes, EC2 deployment, tunneling, documentation, a resume write-up, and RAG improvements. Your stats also show 0 commits across 75 hours. Committing after each milestone and keeping a NOTES.md lets you resume cleanly and roll back if something breaks.</div>
+          
+          <div class="copyable-prompt-section">
+            <div class="prompt-label">Paste into Claude Code:</div>
+            <div class="copyable-prompt-row">
+              <code class="copyable-prompt">We just finished [milestone]. Update NOTES.md with what changed, how to verify it, and next steps, then make a git commit with a clear message.</code>
+              <button class="copy-btn" onclick="copyText(this)">Copy</button>
+            </div>
+          </div>
+          
+        </div>
+      
+    </div>
+    
+    
+
+    
+    <h2 id="section-horizon">On the Horizon</h2>
+    <p class="section-intro">Your usage is shifting from one-off Docker and deployment questions toward full-stack ownership of RAG systems on EC2, which makes this a good point to hand Claude longer, self-verifying workflows instead of step-by-step debugging.</p>
+    <div class="horizon-section">
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Self-Verifying Docker Build and Deploy Loop</div>
+          <div class="horizon-possible">Claude can build, slim, test, and smoke-check your Docker image on its own: rebuild, run the container, curl every endpoint with the right auth headers, and repeat until all checks pass. It would also record image size after each change, so dependency trimming becomes a measured optimization rather than guesswork. You review a finished diff and a report instead of relaying error logs back and forth.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Ask Claude to write a smoke-test script, such as scripts/smoke_test.sh, that includes API keys from .env, then use it as the exit condition in a Bash loop. Adding a CLAUDE.md that documents your EC2 host, tunnel setup, and required headers will stop repeats of the missing-API-key curl mistake.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>I want an autonomous build-verify loop for my RAG app&apos;s Docker image. First, create scripts/smoke_test.sh. It should: (1) start the container with docker run, loading env vars from .env, (2) wait for the health endpoint, (3) curl every API endpoint with the API key header included, (4) upload a sample document and confirm it appears in the Loaded Documents list, and (5) exit non-zero on any failure with a clear message. Then iterate on its own: rebuild the image, run the smoke test, fix any failures, and repeat until it passes. After it passes, try to reduce image size by removing unused dependencies or switching to a slimmer base image or multi-stage build. Re-run the smoke test after each change and keep only changes that pass. Finish with a table of image size before and after each change, plus a summary of what you removed and why. Do not ask me to run commands. Run them yourself and only stop when everything is green or you hit a blocker you can&apos;t resolve.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Evaluation-Driven RAG Improvement with Parallel Agents</div>
+          <div class="horizon-possible">Instead of implementing RAG improvements and then running an evaluation by hand, Claude can treat your evaluation suite as the target and optimize against it. Parallel sub-agents could each try one change, such as chunk size, reranking, hybrid retrieval, or prompt templates, on separate branches. Each agent scores its variant on the same metrics, and only the winners get merged. Your evaluation report then writes itself from real experiment data.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Use the Task tool to spawn sub-agents, one per improvement, and use git worktrees so they don&apos;t collide. Build a single eval command, such as `python eval.py --out results/&lt;branch&gt;.json`, that every agent runs.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>My RAG app has an evaluation workflow. I want you to run a parallel experiment campaign. Step 1: Make sure there is one reproducible eval command that outputs JSON metrics (retrieval hit rate, answer faithfulness, latency) to results/&lt;name&gt;.json. Create it if needed, using a fixed question set of at least 20 Q&amp;A pairs from my documents. Step 2: Run a baseline on main. Step 3: Use git worktrees and spawn separate sub-agents with the Task tool. Each agent tests ONE improvement: (a) chunk size and overlap tuning, (b) adding a reranker, (c) hybrid BM25 plus vector retrieval, (d) an improved system prompt with citation enforcement. Each agent implements its change, runs the eval, and reports metrics. Step 4: Compare all results against the baseline in a markdown table. Merge only changes that improve the metrics without regressing latency by more than 20%. Step 5: Update EVALUATION.md with the methodology, results table, and conclusions. Use only free, local models (Ollama) so this costs nothing to run.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+        <div class="horizon-card">
+          <div class="horizon-title">Constraint-First Prototype Scaffolding with Tests</div>
+          <div class="horizon-possible">Your sari try-on plan needed two corrections because constraints like free, open-source, and simple only surfaced along the way. If you state the constraints up front, Claude can go from a constraint-locked blueprint to a working skeleton: open-source segmentation and try-on models wired into a minimal UI, each pipeline stage covered by tests. Claude can then iterate stage by stage until the end-to-end test produces an output image, turning a planning document into a running prototype.</div>
+          <div class="horizon-tip"><strong>Getting started:</strong> Put your hard constraints in a CLAUDE.md file: zero budget, open-source only, CPU or free-GPU friendly, and beginner-readable explanations. Ask Claude to use pytest stubs for each stage as the definition of done.</div>
+          <div class="pattern-prompt"><div class="prompt-label">Paste into Claude Code:</div><code>Build a working prototype of a virtual sari try-on app. HARD CONSTRAINTS (do not violate): 100% free and open-source, no paid APIs, runs locally or on a free Colab GPU, and explanations written for a beginner. First, write these constraints into CLAUDE.md. Then: (1) Propose the simplest pipeline, for example: person segmentation, then pose estimation, then sari texture warping or an open-source virtual try-on model. List each component with its license. (2) Scaffold the project with one module per stage plus a simple Gradio UI. (3) Write pytest tests for each stage using sample images. Each test should check that the stage outputs a correctly shaped result. Write an end-to-end test that produces an output image file. (4) Implement the stages one at a time, running the tests after each, and keep iterating until all tests pass. (5) Write a README with setup steps and a short plain-English explanation of how each stage works. If any component would require paid services, stop and propose a free alternative instead.</code><button class="copy-btn" onclick="copyText(this)">Copy</button></div>
+        </div>
+      
+    </div>
+    
+
+    
+    <div class="fun-ending">
+      <div class="fun-headline">"Asked for a free, open-source plan for a sari virtual try-on, Claude had to be steered back twice: first for being too complex, then for relying on paid AI services the user couldn&apos;t afford"</div>
+      <div class="fun-detail">In one session the user wanted a simple, budget-friendly blueprint for a sari try-on prototype. After two redirects, Claude delivered a &apos;v2.1&apos; plan built entirely on self-hosted open-source AI. Elsewhere in the same period, a long Docker-to-EC2 deployment marathon ended with Claude also writing the user&apos;s resume description.</div>
+    </div>
+    
+
+    
+  </div>
+  <script>
+    function toggleCollapsible(header) {
+      header.classList.toggle('open');
+      const content = header.nextElementSibling;
+      content.classList.toggle('open');
+    }
+    function copyText(btn) {
+      const code = btn.previousElementSibling;
+      navigator.clipboard.writeText(code.textContent).then(() => {
+        btn.textContent = 'Copied!';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 2000);
+      });
+    }
+    function copyCmdItem(idx) {
+      const checkbox = document.getElementById('cmd-' + idx);
+      if (checkbox) {
+        const text = checkbox.dataset.text;
+        navigator.clipboard.writeText(text).then(() => {
+          const btn = checkbox.nextElementSibling.querySelector('.copy-btn');
+          if (btn) { btn.textContent = 'Copied!'; setTimeout(() => { btn.textContent = 'Copy'; }, 2000); }
+        });
+      }
+    }
+    function copyAllCheckedClaudeMd() {
+      const checkboxes = document.querySelectorAll('.cmd-checkbox:checked');
+      const texts = [];
+      checkboxes.forEach(cb => {
+        if (cb.dataset.text) { texts.push(cb.dataset.text); }
+      });
+      const combined = texts.join('\n');
+      const btn = document.querySelector('.copy-all-btn');
+      if (btn) {
+        navigator.clipboard.writeText(combined).then(() => {
+          btn.textContent = 'Copied ' + texts.length + ' items!';
+          btn.classList.add('copied');
+          setTimeout(() => { btn.textContent = 'Copy All Checked'; btn.classList.remove('copied'); }, 2000);
+        });
+      }
+    }
+    // Timezone selector for time of day chart (data is from our own analytics, not user input)
+    const rawHourCounts = {"18":2,"19":1,"20":14,"21":8,"22":5,"23":1};
+    function updateHourHistogram(offsetFromPT) {
+      const periods = [
+        { label: "Morning (6-12)", range: [6,7,8,9,10,11] },
+        { label: "Afternoon (12-18)", range: [12,13,14,15,16,17] },
+        { label: "Evening (18-24)", range: [18,19,20,21,22,23] },
+        { label: "Night (0-6)", range: [0,1,2,3,4,5] }
+      ];
+      const adjustedCounts = {};
+      for (const [hour, count] of Object.entries(rawHourCounts)) {
+        const newHour = (parseInt(hour) + offsetFromPT + 24) % 24;
+        adjustedCounts[newHour] = (adjustedCounts[newHour] || 0) + count;
+      }
+      const periodCounts = periods.map(p => ({
+        label: p.label,
+        count: p.range.reduce((sum, h) => sum + (adjustedCounts[h] || 0), 0)
+      }));
+      const maxCount = Math.max(...periodCounts.map(p => p.count)) || 1;
+      const container = document.getElementById('hour-histogram');
+      container.textContent = '';
+      periodCounts.forEach(p => {
+        const row = document.createElement('div');
+        row.className = 'bar-row';
+        const label = document.createElement('div');
+        label.className = 'bar-label';
+        label.textContent = p.label;
+        const track = document.createElement('div');
+        track.className = 'bar-track';
+        const fill = document.createElement('div');
+        fill.className = 'bar-fill';
+        fill.style.width = (p.count / maxCount) * 100 + '%';
+        fill.style.background = '#8b5cf6';
+        track.appendChild(fill);
+        const value = document.createElement('div');
+        value.className = 'bar-value';
+        value.textContent = p.count;
+        row.appendChild(label);
+        row.appendChild(track);
+        row.appendChild(value);
+        container.appendChild(row);
+      });
+    }
+    document.getElementById('timezone-select').addEventListener('change', function() {
+      const customInput = document.getElementById('custom-offset');
+      if (this.value === 'custom') {
+        customInput.style.display = 'inline-block';
+        customInput.focus();
+      } else {
+        customInput.style.display = 'none';
+        updateHourHistogram(parseInt(this.value));
+      }
+    });
+    document.getElementById('custom-offset').addEventListener('change', function() {
+      const parsed = parseInt(this.value, 10);
+      if (isNaN(parsed)) return;
+      updateHourHistogram(parsed + 8);
+    });
+  </script>
+</body>
+</html>

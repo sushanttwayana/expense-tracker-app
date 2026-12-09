@@ -1,0 +1,30 @@
+- what does the project do ?
+- what are the tech stack use
+- Explain the project structure to me .
+
+
+
+
+
+
+==========================
+
+ollama pull model_name
+ollama launch claude
+
+==========================
+
+slash commands
+
+claude -r : show previous conversations 
+/resume: change the sessions from one to another
+/rename session_name: rename
+/export: export whole file of the sessions
+/logout: logout from the claude
+/login
+/model
+/usage
+/extra-usage
+/stats
+/insights
+/config: configure

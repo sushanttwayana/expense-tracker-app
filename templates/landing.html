@@ -2,6 +2,61 @@
 
 {% block title %}Hisab Kitab — Track Every Paisa{% endblock %}
 
+{% block head %}
+<style>
+    .video-modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        background: rgba(5, 5, 8, 0.85);
+        backdrop-filter: blur(4px);
+    }
+    .video-modal.is-open { display: flex; }
+    .video-modal-dialog {
+        position: relative;
+        width: 100%;
+        max-width: 900px;
+    }
+    .video-modal-frame {
+        position: relative;
+        width: 100%;
+        aspect-ratio: 16 / 9;
+        background: #000;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        box-shadow: 0 0 60px rgba(236, 47, 114, 0.25);
+    }
+    .video-modal-frame iframe {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border: 0;
+    }
+    .video-modal-close {
+        position: absolute;
+        top: -2.75rem;
+        right: 0;
+        background: var(--paper-card);
+        color: var(--ink);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        width: 2.2rem;
+        height: 2.2rem;
+        font-size: 1.2rem;
+        line-height: 1;
+        cursor: pointer;
+        transition: border-color 0.2s, color 0.2s;
+    }
+    .video-modal-close:hover { border-color: var(--accent); color: var(--accent); }
+</style>
+{% endblock %}
+
 {% block content %}
 
 <section class="hero">
@@ -17,7 +72,7 @@
         </p>
         <div class="hero-actions">
             <a href="{{ url_for('register') }}" class="btn-primary">Create free account</a>
-            <a href="#features" class="btn-secondary">See how it works</a>
+            <a href="#features" class="btn-secondary" id="how-it-works-btn">See how it works</a>
         </div>
     </div>
     <div class="hero-visual">
@@ -90,4 +145,60 @@
     </div>
 </section>
 
+<div class="video-modal" id="video-modal" role="dialog" aria-modal="true" aria-label="How Hisab Kitab works" aria-hidden="true">
+    <div class="video-modal-dialog">
+        <button type="button" class="video-modal-close" id="video-modal-close" aria-label="Close video">&times;</button>
+        <div class="video-modal-frame">
+            <iframe id="video-modal-iframe" title="How Hisab Kitab works"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowfullscreen></iframe>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    // Placeholder video — replace the ID below with your own YouTube video ID.
+    // Accepts a plain ID, or a pasted link/path such as 'shorts/F1gye1Q3h0A'.
+    var VIDEO = 'F1gye1Q3h0A';
+    var VIDEO_ID = VIDEO.split('?')[0].split('/').pop();
+
+    var modal = document.getElementById('video-modal');
+    var iframe = document.getElementById('video-modal-iframe');
+    var openBtn = document.getElementById('how-it-works-btn');
+    var closeBtn = document.getElementById('video-modal-close');
+    var lastFocus = null;
+
+    function openModal(e) {
+        e.preventDefault();
+        lastFocus = document.activeElement;
+        iframe.src = 'https://www.youtube-nocookie.com/embed/' + VIDEO_ID + '?autoplay=1&rel=0';
+        modal.classList.add('is-open');
+        modal.setAttribute('aria-hidden', 'false');
+        document.body.style.overflow = 'hidden';
+        closeBtn.focus();
+    }
+
+    function closeModal() {
+        if (!modal.classList.contains('is-open')) return;
+        iframe.src = '';  // unloading the iframe stops the video
+        modal.classList.remove('is-open');
+        modal.setAttribute('aria-hidden', 'true');
+        document.body.style.overflow = '';
+        if (lastFocus) lastFocus.focus();
+    }
+
+    openBtn.addEventListener('click', openModal);
+    closeBtn.addEventListener('click', closeModal);
+    modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeModal();  // click on the dark backdrop
+    });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeModal();
+    });
+})();
+</script>
 {% endblock %}
